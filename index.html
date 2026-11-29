@@ -1031,14 +1031,22 @@ let phoneList = [];
 
 async function loadDatabase() {
   try {
-    const response = await fetch(sheetURL);
+    const refreshURL = new URL(sheetURL);
+    refreshURL.searchParams.set('_', Date.now().toString());
+    const response = await fetch(refreshURL.toString(), {cache:'no-store'});
+    if(!response.ok) throw new Error(`Database request failed: ${response.status}`);
+    const contentType = response.headers.get('content-type') || '';
+    if(!contentType.toLowerCase().includes('text/csv')) throw new Error('Unexpected database response type');
     const data = await response.text();
 
-    phoneList = data.split(/\r?\n/)
+    const refreshedList = data.split(/\r?\n/)
       .map(num => num.replace(/[",]/g, "").trim())
       .filter(num => num.length >= 3);
+    phoneList = refreshedList;
+    return true;
   } catch (error) {
     console.error("Error loading database:", error);
+    return false;
   }
 }
 
@@ -1058,19 +1066,27 @@ function openReportForm(){
   document.getElementById('reportIframe').style.display = 'block';
 }
 
-function showNumberList(){
+async function showNumberList(){
   document.getElementById('mainSection').style.display = 'none';
   document.getElementById('reportSection').style.display = 'none';
 
   const section = document.getElementById('listSection');
   const list = document.getElementById('numberListItems');
   const status = document.getElementById('numberListStatus');
-  const numbers = getSortedList();
 
   list.replaceChildren();
+  status.textContent = 'מעדכנים את המאגר...';
+  section.style.display = 'flex';
+
+  if(!(await loadDatabase())){
+    status.textContent = 'לא ניתן לעדכן את המאגר כרגע. נסו שוב בעוד רגע.';
+    return;
+  }
+
+  const numbers = getSortedList();
 
   if(numbers.length === 0){
-    status.textContent = 'המאגר עדיין נטען או אינו זמין כרגע. נסו שוב בעוד רגע.';
+    status.textContent = 'לא נמצאו מספרים במאגר כרגע.';
   } else {
     status.textContent = `במאגר ${numbers.length} מספרים:`;
 
@@ -1091,8 +1107,6 @@ function showNumberList(){
       list.appendChild(item);
     });
   }
-
-  section.style.display = 'flex';
 }
 
 function closeNumberList(){
@@ -1245,8 +1259,13 @@ async function handleInput(){
   const checkingMsg = addMessage("בודק","bot");
   checkingMsg.classList.add("checking");
 
-  await new Promise(r=>setTimeout(r,600));
+  const databaseReady = await loadDatabase();
   checkingMsg.remove();
+
+  if(!databaseReady){
+    addMessage("לא ניתן לעדכן את המאגר כרגע, ולכן החיפוש לא בוצע. נסו שוב בעוד רגע.","bot");
+    return;
+  }
 
   if(rawVal === "רשימה"){
     if(phoneList.length === 0) {
