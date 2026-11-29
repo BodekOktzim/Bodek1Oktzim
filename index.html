@@ -1384,13 +1384,10 @@ function resetPullRefreshGesture(){
 }
 
 document.addEventListener('touchstart', event => {
-  if(event.touches.length !== 1 || !scamGuideModal.hidden) return;
-
-  const target = event.target;
-  if(target.closest('button, a, input, textarea, select, [contenteditable="true"]')) return;
-
-  const scrollArea = target.closest('.chat-box, #numberListItems, #reportSection, .scam-guide-content');
-  if(scrollArea && scrollArea.scrollTop > 0) return;
+  if(event.touches.length !== 1 || !scamGuideModal.hidden){
+    resetPullRefreshGesture();
+    return;
+  }
 
   pullStartY = event.touches[0].clientY;
   pullStartX = event.touches[0].clientX;
@@ -1405,11 +1402,7 @@ document.addEventListener('touchmove', event => {
   const deltaX = Math.abs(touch.clientX - pullStartX);
   if(deltaX > Math.abs(deltaY)) return;
 
-  const direction = pullStartY <= 120 && deltaY > 0
-    ? 'down'
-    : pullStartY >= window.innerHeight - 120 && deltaY < 0
-      ? 'up'
-      : null;
+  const direction = deltaY < 0 ? 'up' : pullStartY <= 120 && deltaY > 0 ? 'down' : null;
   if(!direction){
     pullDistance = 0;
     pullDirection = null;
@@ -1418,18 +1411,16 @@ document.addEventListener('touchmove', event => {
     return;
   }
 
-  const scrollArea = event.target.closest('.chat-box, #numberListItems, #reportSection, .scam-guide-content');
-  if(scrollArea && scrollArea.scrollTop > 0) return;
-
   pullDirection = direction;
   pullDistance = Math.abs(deltaY);
+  if(event.cancelable) event.preventDefault();
+
   if(pullDistance >= 24){
     pullRefreshIndicator.textContent = pullDistance >= pullRefreshThreshold
       ? 'שחררו כדי לרענן את האתר'
       : pullDirection === 'up' ? 'החליקו מעלה כדי לרענן' : 'משכו למטה כדי לרענן';
     pullRefreshIndicator.classList.add('visible');
     pullRefreshIndicator.setAttribute('aria-hidden','false');
-    if(event.cancelable) event.preventDefault();
   }
 }, {passive:false});
 
