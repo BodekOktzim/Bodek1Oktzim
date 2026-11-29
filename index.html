@@ -92,6 +92,29 @@ body {
   transition:opacity 0.6s;
 }
 
+#pullRefreshIndicator{
+  position:fixed;
+  top:calc(env(safe-area-inset-top, 0px) + 8px);
+  left:50%;
+  z-index:9998;
+  padding:8px 16px;
+  border:1px solid var(--beitar-yellow);
+  border-radius:999px;
+  background:#121212;
+  color:var(--beitar-yellow);
+  font-weight:900;
+  white-space:nowrap;
+  opacity:0;
+  pointer-events:none;
+  transform:translate(-50%, -140%);
+  transition:opacity .15s ease, transform .15s ease;
+}
+
+#pullRefreshIndicator.visible{
+  opacity:1;
+  transform:translate(-50%, 0);
+}
+
 #splashScreen img{
   width:140px;
   margin-bottom:20px;
@@ -321,38 +344,6 @@ button#listBtn:hover,button#listBtn:focus-visible{
   box-shadow:0 7px 20px rgba(252,227,0,.45);
   outline:2px solid #fff;
   outline-offset:3px;
-}
-
-.refresh-controls{
-  display:flex;
-  align-items:center;
-  gap:6px;
-}
-
-.refresh-btn{
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  min-height:38px;
-  padding:6px 9px;
-  border:1px solid var(--beitar-yellow);
-  border-radius:9px;
-  background:#080808;
-  color:var(--beitar-yellow);
-  font:700 .82em 'Heebo',sans-serif;
-  white-space:nowrap;
-  cursor:pointer;
-}
-
-.refresh-btn:hover,.refresh-btn:focus-visible{
-  background:#242000;
-  outline:2px solid var(--beitar-yellow);
-  outline-offset:2px;
-}
-
-.refresh-btn:disabled{
-  opacity:.65;
-  cursor:wait;
 }
 
 /* הכפתור הראשי וכפתורי תוצאות החיפוש */
@@ -740,22 +731,6 @@ button#listBtn:hover,button#listBtn:focus-visible{
     font-size:.98em;
   }
 
-  .actions {
-    flex-wrap:wrap;
-    justify-content:space-between;
-    column-gap:8px;
-    row-gap:6px;
-  }
-
-  .refresh-controls {
-    gap:5px;
-  }
-
-  .refresh-btn {
-    min-height:36px;
-    padding:5px 7px;
-    font-size:.76em;
-  }
 }
 
 #reportSection{
@@ -917,6 +892,8 @@ iframe{
 
 <body>
 
+<div id="pullRefreshIndicator" role="status" aria-live="polite" aria-hidden="true">משכו למטה כדי לרענן</div>
+
 <div id="splashScreen">
   <img src="Bodek1Oktzim.png" alt="Logo">
   <div class="loader"></div>
@@ -960,10 +937,6 @@ iframe{
     <div class="actions">
       <span class="action-btn report-trigger" onclick="toggleReport(true)">⚠️ דווח על עוקץ</span>
       <span class="action-btn share-trigger" onclick="shareSite()">📣 שתפו עם חברים!</span>
-      <div class="refresh-controls">
-        <button id="refreshDatabaseBtn" class="refresh-btn" type="button" aria-label="רענון נתוני המאגר" title="עדכון נתוני המאגר בלי לטעון מחדש את האתר">🔄 רענון מאגר</button>
-        <button id="refreshSiteBtn" class="refresh-btn" type="button" aria-label="רענון האתר" title="טעינה מחדש של האתר והאפליקציה">⟳ רענון אתר</button>
-      </div>
     </div>
   </div>
 
@@ -1394,24 +1367,69 @@ document.getElementById("userInput").onkeypress = e => {
 document.getElementById('listBtn').addEventListener('click', showNumberList);
 document.getElementById('listBackBtn').addEventListener('click', closeNumberList);
 
-document.getElementById('refreshDatabaseBtn').addEventListener('click', async event => {
-  const button = event.currentTarget;
-  button.disabled = true;
-  button.setAttribute('aria-busy','true');
-  const refreshed = await loadDatabase();
-  button.disabled = false;
-  button.removeAttribute('aria-busy');
+const pullRefreshIndicator = document.getElementById('pullRefreshIndicator');
+const pullRefreshThreshold = 90;
+let pullStartY = null;
+let pullStartX = null;
+let pullDistance = 0;
 
-  if(refreshed){
-    addMessage(`✅ המאגר עודכן. נמצאו ${phoneList.length} מספרים.`, 'bot');
-  } else {
-    addMessage('⚠️ לא ניתן לעדכן את המאגר כרגע. נסו שוב בעוד רגע.', 'bot');
+function resetPullRefreshGesture(){
+  pullStartY = null;
+  pullStartX = null;
+  pullDistance = 0;
+  pullRefreshIndicator.classList.remove('visible');
+  pullRefreshIndicator.setAttribute('aria-hidden','true');
+}
+
+document.addEventListener('touchstart', event => {
+  if(event.touches.length !== 1 || !scamGuideModal.hidden) return;
+
+  const target = event.target;
+  if(target.closest('button, a, input, textarea, select, [contenteditable="true"]')) return;
+
+  const scrollArea = target.closest('.chat-box, #numberListItems, #reportSection, .scam-guide-content');
+  if(scrollArea && scrollArea.scrollTop > 0) return;
+
+  pullStartY = event.touches[0].clientY;
+  pullStartX = event.touches[0].clientX;
+  pullDistance = 0;
+}, {passive:true});
+
+document.addEventListener('touchmove', event => {
+  if(pullStartY === null || event.touches.length !== 1) return;
+
+  const touch = event.touches[0];
+  const deltaY = touch.clientY - pullStartY;
+  const deltaX = Math.abs(touch.clientX - pullStartX);
+  if(deltaY <= 0 || deltaX > deltaY) return;
+
+  const scrollArea = event.target.closest('.chat-box, #numberListItems, #reportSection, .scam-guide-content');
+  if(scrollArea && scrollArea.scrollTop > 0) return;
+
+  pullDistance = deltaY;
+  if(pullDistance >= 24){
+    pullRefreshIndicator.textContent = pullDistance >= pullRefreshThreshold
+      ? 'שחררו כדי לרענן את האתר'
+      : 'משכו למטה כדי לרענן';
+    pullRefreshIndicator.classList.add('visible');
+    pullRefreshIndicator.setAttribute('aria-hidden','false');
+    if(event.cancelable) event.preventDefault();
   }
-});
+}, {passive:false});
 
-document.getElementById('refreshSiteBtn').addEventListener('click', () => {
-  window.location.reload();
-});
+document.addEventListener('touchend', () => {
+  const shouldRefresh = pullStartY !== null && pullDistance >= pullRefreshThreshold;
+  if(shouldRefresh){
+    pullRefreshIndicator.textContent = 'מרעננים את האתר...';
+    pullRefreshIndicator.classList.add('visible');
+    pullRefreshIndicator.setAttribute('aria-hidden','false');
+    setTimeout(() => window.location.reload(), 120);
+  } else {
+    resetPullRefreshGesture();
+  }
+}, {passive:true});
+
+document.addEventListener('touchcancel', resetPullRefreshGesture, {passive:true});
 
 window.addEventListener("load", async () => {
   await loadDatabase();
