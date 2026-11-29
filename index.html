@@ -1369,6 +1369,14 @@ document.getElementById('listBackBtn').addEventListener('click', closeNumberList
 
 const pullRefreshIndicator = document.getElementById('pullRefreshIndicator');
 const pullRefreshThreshold = 90;
+const gestureRefreshSplashKey = 'bodekGestureRefresh';
+try {
+  if(sessionStorage.getItem(gestureRefreshSplashKey) === '1'){
+    sessionStorage.removeItem(gestureRefreshSplashKey);
+    const splash = document.getElementById('splashScreen');
+    if(splash) splash.style.display = 'none';
+  }
+} catch(error) {}
 let pullStartY = null;
 let pullStartX = null;
 let pullDistance = 0;
@@ -1402,8 +1410,9 @@ document.addEventListener('touchmove', event => {
   const deltaX = Math.abs(touch.clientX - pullStartX);
   if(deltaX > Math.abs(deltaY)) return;
 
-  const direction = deltaY < 0 ? 'up' : pullStartY <= 120 && deltaY > 0 ? 'down' : null;
+  const direction = deltaY > 0 ? 'down' : null;
   if(!direction){
+    if(deltaY < 0 && event.cancelable) event.preventDefault();
     pullDistance = 0;
     pullDirection = null;
     pullRefreshIndicator.classList.remove('visible');
@@ -1418,7 +1427,7 @@ document.addEventListener('touchmove', event => {
   if(pullDistance >= 24){
     pullRefreshIndicator.textContent = pullDistance >= pullRefreshThreshold
       ? 'שחררו כדי לרענן את האתר'
-      : pullDirection === 'up' ? 'החליקו מעלה כדי לרענן' : 'משכו למטה כדי לרענן';
+      : 'משכו למטה כדי לרענן';
     pullRefreshIndicator.classList.add('visible');
     pullRefreshIndicator.setAttribute('aria-hidden','false');
   }
@@ -1430,7 +1439,10 @@ document.addEventListener('touchend', () => {
     pullRefreshIndicator.textContent = 'מרעננים את האתר...';
     pullRefreshIndicator.classList.add('visible');
     pullRefreshIndicator.setAttribute('aria-hidden','false');
-    setTimeout(() => window.location.reload(), 120);
+    setTimeout(() => {
+      try { sessionStorage.setItem(gestureRefreshSplashKey, '1'); } catch(error) {}
+      window.location.reload();
+    }, 120);
   } else {
     resetPullRefreshGesture();
   }
