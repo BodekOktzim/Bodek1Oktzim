@@ -1372,11 +1372,13 @@ const pullRefreshThreshold = 90;
 let pullStartY = null;
 let pullStartX = null;
 let pullDistance = 0;
+let pullDirection = null;
 
 function resetPullRefreshGesture(){
   pullStartY = null;
   pullStartX = null;
   pullDistance = 0;
+  pullDirection = null;
   pullRefreshIndicator.classList.remove('visible');
   pullRefreshIndicator.setAttribute('aria-hidden','true');
 }
@@ -1401,16 +1403,30 @@ document.addEventListener('touchmove', event => {
   const touch = event.touches[0];
   const deltaY = touch.clientY - pullStartY;
   const deltaX = Math.abs(touch.clientX - pullStartX);
-  if(deltaY <= 0 || deltaX > deltaY) return;
+  if(deltaX > Math.abs(deltaY)) return;
+
+  const direction = pullStartY <= 120 && deltaY > 0
+    ? 'down'
+    : pullStartY >= window.innerHeight - 120 && deltaY < 0
+      ? 'up'
+      : null;
+  if(!direction){
+    pullDistance = 0;
+    pullDirection = null;
+    pullRefreshIndicator.classList.remove('visible');
+    pullRefreshIndicator.setAttribute('aria-hidden','true');
+    return;
+  }
 
   const scrollArea = event.target.closest('.chat-box, #numberListItems, #reportSection, .scam-guide-content');
   if(scrollArea && scrollArea.scrollTop > 0) return;
 
-  pullDistance = deltaY;
+  pullDirection = direction;
+  pullDistance = Math.abs(deltaY);
   if(pullDistance >= 24){
     pullRefreshIndicator.textContent = pullDistance >= pullRefreshThreshold
       ? 'שחררו כדי לרענן את האתר'
-      : 'משכו למטה כדי לרענן';
+      : pullDirection === 'up' ? 'החליקו מעלה כדי לרענן' : 'משכו למטה כדי לרענן';
     pullRefreshIndicator.classList.add('visible');
     pullRefreshIndicator.setAttribute('aria-hidden','false');
     if(event.cancelable) event.preventDefault();
