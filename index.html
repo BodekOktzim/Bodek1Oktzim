@@ -46,8 +46,10 @@
 }
 </script>
 
-<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;900&display=swap" rel="preload" as="style" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;900&display=swap" rel="stylesheet"></noscript>
 
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-QQLFBE4FMZ"></script>
 <script>
@@ -870,7 +872,7 @@ iframe{
 <body>
 
 <div id="splashScreen">
-  <img src="Bodek1Oktzim.png" alt="Logo">
+  <img src="Bodek1Oktzim-splash.webp" alt="Logo" width="320" height="348" fetchpriority="high" decoding="async">
   <div class="loader"></div>
 </div>
 
@@ -1033,26 +1035,65 @@ iframe{
 
 <script>
 const sheetURL = 'https://docs.google.com/spreadsheets/d/18RfRhdFg1m_lNZecRXl9rLwaxRto_VtlkDjjI5B2gL4/gviz/tq?tqx=out:csv';
+const databaseCacheKey = 'bodek_phone_database_v1';
+const databaseTimeoutMs = 8000;
 let phoneList = [];
+let databaseRequest = null;
+let databaseIsFresh = false;
+
+function loadCachedDatabase() {
+  try {
+    const cached = JSON.parse(localStorage.getItem(databaseCacheKey) || 'null');
+    if(!Array.isArray(cached)) return false;
+    phoneList = cached.filter(num => typeof num === 'string' && num.length >= 3);
+    databaseIsFresh = false;
+    return phoneList.length > 0;
+  } catch(error) {
+    console.warn('Cached database unavailable:', error);
+    return false;
+  }
+}
 
 async function loadDatabase() {
-  try {
-    const refreshURL = new URL(sheetURL);
-    refreshURL.searchParams.set('_', Date.now().toString());
-    const response = await fetch(refreshURL.toString(), {cache:'no-store'});
-    if(!response.ok) throw new Error(`Database request failed: ${response.status}`);
-    const contentType = response.headers.get('content-type') || '';
-    if(!contentType.toLowerCase().includes('text/csv')) throw new Error('Unexpected database response type');
-    const data = await response.text();
+  if(databaseRequest) return databaseRequest;
 
-    const refreshedList = data.split(/\r?\n/)
-      .map(num => num.replace(/[",]/g, "").trim())
-      .filter(num => num.length >= 3);
-    phoneList = refreshedList;
-    return true;
-  } catch (error) {
-    console.error("Error loading database:", error);
-    return false;
+  databaseRequest = (async () => {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), databaseTimeoutMs);
+
+    try {
+      const refreshURL = new URL(sheetURL);
+      refreshURL.searchParams.set('_', Date.now().toString());
+      const response = await fetch(refreshURL.toString(), {cache:'no-store', signal:controller.signal});
+      if(!response.ok) throw new Error(`Database request failed: ${response.status}`);
+      const contentType = response.headers.get('content-type') || '';
+      if(!contentType.toLowerCase().includes('text/csv')) throw new Error('Unexpected database response type');
+      const data = await response.text();
+
+      const refreshedList = data.split(/\r?\n/)
+        .map(num => num.replace(/[",]/g, "").trim())
+        .filter(num => num.length >= 3);
+      phoneList = refreshedList;
+      databaseIsFresh = true;
+      try {
+        localStorage.setItem(databaseCacheKey, JSON.stringify(refreshedList));
+      } catch(error) {
+        console.warn('Could not save database cache:', error);
+      }
+      return true;
+    } catch (error) {
+      console.error("Error loading database:", error);
+      databaseIsFresh = false;
+      return phoneList.length > 0;
+    } finally {
+      clearTimeout(timeoutId);
+    }
+  })();
+
+  try {
+    return await databaseRequest;
+  } finally {
+    databaseRequest = null;
   }
 }
 
@@ -1094,7 +1135,9 @@ async function showNumberList(){
   if(numbers.length === 0){
     status.textContent = 'לא נמצאו מספרים במאגר כרגע.';
   } else {
-    status.textContent = `במאגר ${numbers.length} מספרים:`;
+    status.textContent = databaseIsFresh
+      ? `במאגר ${numbers.length} מספרים:`
+      : `החיבור למאגר נכשל — מוצג עותק שמור שעשוי להיות לא מעודכן (${numbers.length} מספרים).`;
 
     numbers.forEach((number, index) => {
       const item = document.createElement('li');
@@ -1273,6 +1316,10 @@ async function handleInput(){
     return;
   }
 
+  if(!databaseIsFresh){
+    addMessage("⚠️ אין כרגע חיבור למאגר. התוצאות מבוססות על העדכון האחרון שנשמר ועשויות להיות לא מעודכנות.","bot");
+  }
+
   if(rawVal === "רשימה"){
     if(phoneList.length === 0) {
       addMessage("המערכת עדיין בטעינה, אנא נסו שוב בעוד רגע.", "bot");
@@ -1347,15 +1394,17 @@ document.getElementById("userInput").onkeypress = e => {
 document.getElementById('listBtn').addEventListener('click', showNumberList);
 document.getElementById('listBackBtn').addEventListener('click', closeNumberList);
 
-window.addEventListener("load", async () => {
-  await loadDatabase();
+function hideSplashScreen() {
+  const splash = document.getElementById("splashScreen");
+  if(!splash) return;
+  splash.style.opacity = "0";
+  setTimeout(() => splash.remove(), 600);
+}
 
-  setTimeout(() => {
-    const splash = document.getElementById("splashScreen");
-    splash.style.opacity = "0";
-    setTimeout(() => splash.remove(), 600);
-  }, 1200);
-});
+loadCachedDatabase();
+loadDatabase();
+setTimeout(hideSplashScreen, 250);
+window.addEventListener("load", hideSplashScreen, {once:true});
 
 /* רישום ה-Service Worker פעם אחת בלבד */
 if ('serviceWorker' in navigator) {
