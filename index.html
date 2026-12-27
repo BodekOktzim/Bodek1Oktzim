@@ -1334,9 +1334,12 @@ function createScamGuideButtonHTML(){
 function normalizePhoneDigits(digits) {
   let cleanInput = digits;
 
-  // International dialing prefix: 00972... is the same as +972...,
-  // and 0044... is the same as +44... for numbers stored internationally.
-  if(cleanInput.startsWith('00')) {
+  // Strip a leading "00" only before the Israeli country code:
+  // 00972... is the same as +972... (including partial searches
+  // like 0097254933). Numbers are never sent with two leading zeros
+  // before any other prefix, so an input like "0038" is a partial
+  // search and must keep its zeros instead of collapsing to "38".
+  if(cleanInput.startsWith('00972')) {
     cleanInput = cleanInput.slice(2);
   }
 
