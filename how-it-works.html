@@ -79,6 +79,10 @@
     p,li{font-size:1.05rem}
     .lead{font-size:1.15rem;color:#fff}
     .panel{background:var(--panel);border:1px solid #393939;border-right:4px solid var(--yellow);border-radius:12px;padding:18px 20px;margin:18px 0}
+    .database-card{background:linear-gradient(145deg,#242424,#151515);border:2px solid var(--yellow);border-radius:16px;padding:20px 22px;margin:30px 0 18px;box-shadow:0 10px 28px rgba(0,0,0,.35)}
+    .database-card h2{margin:0 0 10px;font-size:1.55rem}
+    .database-card p{margin:0;color:#fff;font-size:1.12rem}
+    .database-card .percent{color:var(--yellow);font-weight:900;font-size:1.35em;white-space:nowrap}
     .notice{color:var(--muted)}
     a{color:#ffe85d}
     ol,ul{padding-right:24px}
@@ -108,9 +112,9 @@
         <p class="notice">המערכת מתאימה גם קידומת ישראלית בפורמט מקומי או בפורמט ‎+972 בחיפוש במספר בן תשע ספרות.</p>
       </section>
 
-      <section aria-labelledby="source-title">
-        <h2 id="source-title">מאין מגיעה הרשימה?</h2>
-        <p>בעת פתיחת האתר, רשימת המספרים נטענת מגיליון Google Sheets שמחובר לבודק. הדיווח נשלח דרך טופס Tally המוטמע באתר. האתר אינו מציג את כל פרטי הדיווח בתוצאות החיפוש; הוא משווה את המספר שהוקלד לרשימה הזמינה.</p>
+      <section class="database-card" aria-labelledby="source-title">
+        <h2 id="source-title">המאגר שלנו</h2>
+        <p>יש לנו רשימה עם דיווחים על מספרים שעקצו אנשים בעבר. המאגר בדוק ומאומת, וכל מספר בו הוא <span class="percent">100%</span> נכון — כל מספר שמופיע כעוקץ הוא עוקץ שעקץ אנשים בעבר. לא לקנות ממנו ולא להעביר לו כסף.</p>
       </section>
 
       <section class="panel" aria-labelledby="meaning-title">

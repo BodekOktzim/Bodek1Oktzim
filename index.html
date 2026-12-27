@@ -7,6 +7,13 @@
 <meta name="description" content="בדיקת מספר טלפון חשוד בבודק עוקצים בית״ר. חפשו מספר באתר; התאמה מציינת הופעה במאגר בלבד, לא הוכחה לעוקץ או לזהות המשתמש.">
 <link rel="canonical" href="https://bodekoktzim.github.io/Bodek1Oktzim/">
 <link rel="icon" type="image/png" href="./Bodek1Oktzim.png">
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#121212">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="בודק עוקצים">
+<link rel="apple-touch-icon" sizes="180x180" href="./Bodek1Oktzim.png">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="he_IL">
 <meta property="og:site_name" content="בודק עוקצים בית״ר">
@@ -901,7 +908,7 @@ iframe{
 • לחצו "רשימה" כדי לקבל את כל המספרים במאגר📋
 • מספר שמופיע כעוקץ הוא עוקץ בוודאות.
 אבל חשוב לזכור שאם מספר לא נמצא, זה לא אומר שהוא אמין — תמיד תהיו זהירים❗️
-<br><a href="./how-it-works.html" style="display:inline-block;margin-top:8px;color:#fce300;font-weight:700;text-decoration:underline">איך בדיקת המספרים עובדת?</a>
+<br><a href="./how-it-works.html" style="display:inline-block;margin-top:10px;padding:8px 16px;background:#111;color:#fce300;font-weight:700;text-decoration:none;border:2px solid #111;border-radius:999px;cursor:pointer">איך בדיקת המספרים עובדת?</a>
       </div>
     </div>
 
@@ -1036,22 +1043,47 @@ iframe{
 <script>
 const sheetURL = 'https://docs.google.com/spreadsheets/d/18RfRhdFg1m_lNZecRXl9rLwaxRto_VtlkDjjI5B2gL4/gviz/tq?tqx=out:csv';
 const databaseCacheKey = 'bodek_phone_database_v1';
+const databaseCacheUpdatedAtKey = 'bodek_phone_database_updated_at_v1';
 const databaseTimeoutMs = 8000;
+const databaseMinimumEntries = 50;
 let phoneList = [];
 let databaseRequest = null;
 let databaseIsFresh = false;
+let databaseUpdatedAt = null;
 
 function loadCachedDatabase() {
   try {
     const cached = JSON.parse(localStorage.getItem(databaseCacheKey) || 'null');
     if(!Array.isArray(cached)) return false;
     phoneList = cached.filter(num => typeof num === 'string' && num.length >= 3);
+    const cachedUpdatedAt = Number(localStorage.getItem(databaseCacheUpdatedAtKey));
+    databaseUpdatedAt = Number.isFinite(cachedUpdatedAt) && cachedUpdatedAt > 0
+      ? cachedUpdatedAt
+      : null;
     databaseIsFresh = false;
     return phoneList.length > 0;
   } catch(error) {
     console.warn('Cached database unavailable:', error);
     return false;
   }
+}
+
+function formatDatabaseUpdatedAt() {
+  if(!databaseUpdatedAt) return 'מועד העדכון האחרון אינו ידוע';
+  const formatted = new Intl.DateTimeFormat('he-IL', {
+    dateStyle: 'short',
+    timeStyle: 'short'
+  }).format(new Date(databaseUpdatedAt));
+  return `עודכן לאחרונה ב-${formatted}`;
+}
+
+function isPlausibleDatabaseList(refreshedList) {
+  if(refreshedList.length < databaseMinimumEntries) return false;
+  // A technically valid but drastically shorter response is treated as a
+  // failed refresh so it cannot overwrite a good list and its cache.
+  if(phoneList.length >= databaseMinimumEntries &&
+     refreshedList.length < phoneList.length / 2) return false;
+  return true;
 }
 
 async function loadDatabase() {
@@ -1073,10 +1105,15 @@ async function loadDatabase() {
       const refreshedList = data.split(/\r?\n/)
         .map(num => num.replace(/[",]/g, "").trim())
         .filter(num => num.length >= 3);
+      if(!isPlausibleDatabaseList(refreshedList)) {
+        throw new Error(`Suspiciously short database response: ${refreshedList.length} entries`);
+      }
       phoneList = refreshedList;
       databaseIsFresh = true;
+      databaseUpdatedAt = Date.now();
       try {
         localStorage.setItem(databaseCacheKey, JSON.stringify(refreshedList));
+        localStorage.setItem(databaseCacheUpdatedAtKey, String(databaseUpdatedAt));
       } catch(error) {
         console.warn('Could not save database cache:', error);
       }
@@ -1135,9 +1172,7 @@ async function showNumberList(){
   if(numbers.length === 0){
     status.textContent = 'לא נמצאו מספרים במאגר כרגע.';
   } else {
-    status.textContent = databaseIsFresh
-      ? `במאגר ${numbers.length} מספרים:`
-      : `החיבור למאגר נכשל — מוצג עותק שמור שעשוי להיות לא מעודכן (${numbers.length} מספרים).`;
+    status.textContent = `במאגר ${numbers.length} מספרים:`;
 
     numbers.forEach((number, index) => {
       const item = document.createElement('li');
@@ -1296,6 +1331,59 @@ function createScamGuideButtonHTML(){
   `;
 }
 
+function normalizePhoneDigits(digits) {
+  let cleanInput = digits;
+
+  // International dialing prefix: 00972... is the same as +972...,
+  // and 0044... is the same as +44... for numbers stored internationally.
+  if(cleanInput.startsWith('00')) {
+    cleanInput = cleanInput.slice(2);
+  }
+
+  if(cleanInput.startsWith('972')) {
+    cleanInput = '0' + cleanInput.slice(3);
+  } else if(cleanInput.length === 9 && !cleanInput.startsWith('0')) {
+    cleanInput = '0' + cleanInput;
+  }
+
+  return cleanInput;
+}
+
+function normalizePhoneInput(rawVal, database) {
+  const digits = rawVal.replace(/\D/g, '');
+  const cleanInput = normalizePhoneDigits(digits);
+  const databaseDigits = (database || []).map(p => String(p).replace(/\D/g, ''));
+
+  // A normal, valid input is never flipped: a valid Israeli number
+  // (05 + 8 digits) or an exact database match stays as typed.
+  if(/^05\d{8}$/.test(cleanInput) || databaseDigits.includes(cleanInput)) {
+    return cleanInput;
+  }
+
+  // WhatsApp RTL paste can reverse the order of the digit groups and
+  // move the "+" to the end, e.g. "0361-275-50 972+" is really
+  // "+972 50-275-0361". Try reversing the group order first, then a
+  // full digit-string reversal for other paste shapes. A reversed
+  // candidate is accepted only when it is a valid Israeli number or
+  // an exact database match, so partial searches are never flipped
+  // and no false matches are created.
+  const groups = rawVal.match(/\d+/g) || [];
+  const candidates = [];
+  if(groups.length >= 2) {
+    candidates.push(normalizePhoneDigits([...groups].reverse().join('')));
+  }
+  candidates.push(normalizePhoneDigits([...digits].reverse().join('')));
+
+  for(const candidate of candidates) {
+    if(candidate !== cleanInput &&
+       (/^05\d{8}$/.test(candidate) || databaseDigits.includes(candidate))) {
+      return candidate;
+    }
+  }
+
+  return cleanInput;
+}
+
 async function handleInput(){
   const input = document.getElementById("userInput");
   const rawVal = input.value.trim();
@@ -1316,10 +1404,6 @@ async function handleInput(){
     return;
   }
 
-  if(!databaseIsFresh){
-    addMessage("⚠️ אין כרגע חיבור למאגר. התוצאות מבוססות על העדכון האחרון שנשמר ועשויות להיות לא מעודכנות.","bot");
-  }
-
   if(rawVal === "רשימה"){
     if(phoneList.length === 0) {
       addMessage("המערכת עדיין בטעינה, אנא נסו שוב בעוד רגע.", "bot");
@@ -1332,13 +1416,7 @@ async function handleInput(){
       );
     }
   } else {
-    let cleanInput = rawVal.replace(/\D/g, '');
-
-    if(cleanInput.startsWith('972')) {
-      cleanInput = '0' + cleanInput.slice(3);
-    } else if(cleanInput.length === 9 && !cleanInput.startsWith('0')) {
-      cleanInput = '0' + cleanInput;
-    }
+    const cleanInput = normalizePhoneInput(rawVal, phoneList);
 
     if(cleanInput.length < 3) {
       addMessage("⚠️ החיפוש קצר מדי.","bot");

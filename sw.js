@@ -1,7 +1,10 @@
-const CACHE_NAME = 'beitar-oktzim-v2'; // <--- שונה ל-v2
+const CACHE_NAME = 'beitar-oktzim-v3';
 const assets = [
+  './',
   './index.html',
+  './how-it-works.html',
   './Bodek1Oktzim.png',
+  './Bodek1Oktzim-splash.webp',
   './manifest.json'
 ];
 
@@ -16,7 +19,7 @@ self.addEventListener('install', e => {
   self.skipWaiting();
 });
 
-// הפעלה - מוחק את ה-v1 הישן ומפעיל את v2
+// הפעלה - מוחק מטמונים ישנים ומפעיל את הגרסה הנוכחית
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys().then(keys => {
