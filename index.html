@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <title>בדיקת מספר טלפון חשוד | בודק עוקצים בית״ר</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="בדיקת מספר טלפון חשוד בבודק עוקצים בית״ר. חפשו מספר באתר; התאמה מציינת הופעה במאגר בלבד, לא הוכחה לעוקץ או לזהות המשתמש.">
+<meta name="description" content="בדיקת מספר טלפון חשוד בבודק עוקצים בית״ר. חפשו מספר באתר; מספר שנמצא במאגר הוא עוקץ בוודאות — לא לקנות ממנו.">
 <link rel="canonical" href="https://bodekoktzim.github.io/Bodek1Oktzim/">
 <link rel="icon" type="image/png" href="./Bodek1Oktzim.png">
 <link rel="manifest" href="./manifest.json">
@@ -18,7 +18,7 @@
 <meta property="og:locale" content="he_IL">
 <meta property="og:site_name" content="בודק עוקצים בית״ר">
 <meta property="og:title" content="בדיקת מספר טלפון חשוד | בודק עוקצים בית״ר">
-<meta property="og:description" content="בדקו מספר מלא או חלקי ברשימת דיווחים על מספרים חשודים. התאמה מציינת הופעה במאגר בלבד, לא הוכחה לעוקץ או לזהות המשתמש.">
+<meta property="og:description" content="בדקו מספר מלא או חלקי במאגר שלנו. מספר שנמצא במאגר הוא עוקץ בוודאות — לא לקנות ממנו ולא להעביר לו כסף.">
 <meta property="og:url" content="https://bodekoktzim.github.io/Bodek1Oktzim/">
 <meta property="og:image" content="https://bodekoktzim.github.io/Bodek1Oktzim/Bodek1Oktzim.png">
 <meta property="og:image:width" content="732">
@@ -26,7 +26,7 @@
 <meta property="og:image:alt" content="סמל בודק עוקצים בית״ר">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="בדיקת מספר טלפון חשוד | בודק עוקצים בית״ר">
-<meta name="twitter:description" content="בדיקת מספר טלפון חשוד לפי דיווחים במאגר. התאמה מציינת הופעה ברשימה בלבד; היא אינה הוכחה לעוקץ.">
+<meta name="twitter:description" content="בדיקת מספר טלפון חשוד בבודק עוקצים בית״ר. מספר שנמצא במאגר הוא עוקץ בוודאות.">
 <meta name="twitter:image" content="https://bodekoktzim.github.io/Bodek1Oktzim/Bodek1Oktzim.png">
 
 <script type="application/ld+json">
@@ -45,7 +45,7 @@
       "@id": "https://bodekoktzim.github.io/Bodek1Oktzim/#webpage",
       "url": "https://bodekoktzim.github.io/Bodek1Oktzim/",
       "name": "בדיקת מספר טלפון חשוד | בודק עוקצים בית״ר",
-      "description": "בדיקת מספר טלפון חשוד בבודק עוקצים בית״ר. חפשו מספר מלא או חלקי ברשימת דיווחים; התאמה מציינת הופעה במאגר בלבד, לא הוכחה לעוקץ.",
+      "description": "בדיקת מספר טלפון חשוד בבודק עוקצים בית״ר. חפשו מספר מלא או חלקי במאגר; מספר שנמצא במאגר הוא עוקץ בוודאות.",
       "inLanguage": "he-IL",
       "isPartOf": {"@id": "https://bodekoktzim.github.io/Bodek1Oktzim/#website"}
     }
@@ -1199,7 +1199,7 @@ function closeNumberList(){
 }
 
 function shareSite(){
-  const shareMessage = 'לפני שקונים — בודקים ⚠️\n\nבדיקת מספר טלפון חשוד בבודק עוקצים בית״ר.\nחפשו מספר באתר.\n\nנמצאה התאמה? המספר מופיע במאגר הדיווחים — בדקו היטב לפני עסקה.\n\nהמספר לא נמצא? זה לא אומר שהוא לא עוקץ. תמיד תהיו זהירים.\n\n🔗 https://bodekoktzim.github.io/Bodek1Oktzim/';
+  const shareMessage = 'לפני שקונים — בודקים ⚠️\n\nבדיקת מספר טלפון חשוד בבודק עוקצים בית״ר.\nחפשו מספר באתר.\n\nנמצאה התאמה? המספר במאגר שלנו — זה עוקץ בוודאות, לא לקנות ממנו.\n\nהמספר לא נמצא? זה לא אומר שהוא לא עוקץ. תמיד תהיו זהירים.\n\n🔗 https://bodekoktzim.github.io/Bodek1Oktzim/';
 
   if(navigator.share){
     navigator.share({
@@ -1291,7 +1291,7 @@ function copyList(){
   const sorted = getSortedList();
 
   navigator.clipboard.writeText(
-    "⚠️ מספרים שדווחו כחשודים במאגר:\nהתאמה מציינת הופעה ברשימה בלבד; היא אינה הוכחה לעוקץ או לזהות המשתמש.\n\n" +
+    "⚠️ כל המספרים במאגר הם עוקצים בוודאות:\nלא לקנות מהם ולא להעביר להם כסף.\n\n" +
     sorted.join('\n')
   ).then(()=>alert("הרשימה הועתקה!"));
 }
@@ -1409,7 +1409,7 @@ async function handleInput(){
       addMessage("המערכת עדיין בטעינה, אנא נסו שוב בעוד רגע.", "bot");
     } else {
       addMessage(
-        "📊 מספרים שדווחו כחשודים במאגר ("+phoneList.length+"):\n\n" +
+        "📊 עוקצים בוודאות במאגר ("+phoneList.length+"):\n\n" +
         getSortedList().join('\n'),
         "bot",
         true
@@ -1446,7 +1446,7 @@ async function handleInput(){
           }).join('<br>');
 
           resultsHTML +=
-            `<br><br><small>ההתאמות מציינות הופעה במאגר דיווחים בלבד; הן אינן הוכחה לעוקץ או לזהות המשתמש.</small><br>` +
+            `<br><br><small>כל מספר שמופיע כאן הוא עוקץ בוודאות — לא לקנות ממנו.</small><br>` +
             createScamGuideButtonHTML();
 
           addMessage(resultsHTML,"bot");
