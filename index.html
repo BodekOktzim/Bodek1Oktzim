@@ -1387,11 +1387,23 @@ function normalizePhoneInput(rawVal, database) {
   return cleanInput;
 }
 
+let searchInProgress = false;
+
+function trackPhoneSearch(result, matchType) {
+  if (typeof gtag === 'function') {
+    gtag('event', 'phone_search', {
+      search_result: result,
+      match_type: matchType
+    });
+  }
+}
+
 async function handleInput(){
   const input = document.getElementById("userInput");
   const rawVal = input.value.trim();
 
-  if(!rawVal) return;
+  if(!rawVal || searchInProgress) return;
+  searchInProgress = true;
 
   addMessage(rawVal,"user");
   input.value = "";
@@ -1404,6 +1416,7 @@ async function handleInput(){
 
   if(!databaseReady){
     addMessage("לא ניתן לעדכן את המאגר כרגע, ולכן החיפוש לא בוצע. נסו שוב בעוד רגע.","bot");
+    searchInProgress = false;
     return;
   }
 
@@ -1429,6 +1442,7 @@ async function handleInput(){
       );
 
       if(exactMatch) {
+        trackPhoneSearch('found', 'exact');
         addMessage(
           `<strong>${cleanInput} עוקץ⚠️</strong><br>` +
           createScamGuideButtonHTML(),
@@ -1440,6 +1454,7 @@ async function handleInput(){
         );
 
         if(matchesScam.length > 0){
+          trackPhoneSearch('found', 'partial');
           let resultsHTML = `🚨 נמצאו התאמות במאגר הדיווחים עבור "${cleanInput}":<br><br>`;
 
           resultsHTML += matchesScam.map(p => {
@@ -1454,6 +1469,7 @@ async function handleInput(){
 
           addMessage(resultsHTML,"bot");
         } else {
+          trackPhoneSearch('not_found', 'none');
           addMessage(
             `<strong>${cleanInput} לא נמצא במאגר</strong><br><br>` +
             `<strong>חשוב לזכור:</strong> זה לא אומר שזה לא עוקץ או שבטוח לקנות ממנו. תמיד היו זהירים❗️<br>` +
@@ -1464,6 +1480,7 @@ async function handleInput(){
       }
     }
   }
+  searchInProgress = false;
 }
 
 document.getElementById("enterBtn").onclick = handleInput;
